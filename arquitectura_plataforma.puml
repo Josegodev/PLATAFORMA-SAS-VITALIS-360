@@ -1,0 +1,190 @@
+@startuml
+title Vitalis 360 MVP - Arquitectura mínima auditable en 4 horas
+
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam linetype ortho
+skinparam packageStyle rectangle
+
+actor "Empleado\nJuan" as Employee
+actor "RRHH\nCarmen" as HR
+
+node "Navegador" as Browser {
+
+  package "Frontend React + Vite" as FE {
+    component "Landing pública" as Landing
+    component "Login demo\nselector de perfil" as Login
+    component "Dashboard RRHH" as Dashboard
+    component "Panel empleado" as EmployeePanel
+    component "Formulario encuesta\n3 preguntas" as SurveyForm
+    component "ChatWidget\nEAP Vital" as ChatWidget
+    component "Consola auditoría" as AuditUI
+  }
+}
+
+node "Backend FastAPI" as BE {
+
+  component "API Gateway\nmain.py" as API
+
+  package "Routers HTTP" as Routers {
+    component "auth.py\n/api/auth/demo-login" as AuthRouter
+    component "dashboard.py\n/api/dashboard/hr" as DashboardRouter
+    component "surveys.py\n/api/surveys/weekly" as SurveyRouter
+    component "chat.py\n/api/chat/message" as ChatRouter
+    component "referrals.py\n/api/eap/referrals" as ReferralRouter
+    component "audit.py\n/api/audit" as AuditRouter
+    component "health.py\n/healthz /readyz /metrics" as HealthRouter
+  }
+
+  package "Servicios de dominio" as Services {
+    component "WellbeingService\ncalcula WBS" as WellbeingService
+    component "AlertService\numbrales de fatiga" as AlertService
+    component "ChatbotRulesEngine\nbot determinista" as ChatbotService
+    component "ReferralService\nderivación simulada" as ReferralService
+    component "DashboardService\nagregados RRHH" as DashboardService
+  }
+
+  package "Transversal / Operación" as Cross {
+    component "AuditMiddleware\nrequest_id + latencia" as AuditMiddleware
+    component "AuditService\neventos de negocio" as AuditService
+    component "StructuredLogger\nlogs JSON stdout" as Logger
+    component "Config\n.env demo" as Config
+  }
+}
+
+database "SQLite\n/data/vitalis.db" as DB {
+  folder "Tablas MVP" as Tables {
+    component "users" as TUsers
+    component "teams" as TTeams
+    component "survey_responses" as TSurvey
+    component "wellbeing_snapshots" as TWbs
+    component "chat_sessions" as TChatSessions
+    component "chat_messages" as TChatMessages
+    component "referrals" as TReferrals
+    component "audit_logs\nappend-only" as TAudit
+  }
+}
+
+cloud "Docker Compose Local" as Docker {
+  node "frontend:5173" as DockerFE
+  node "backend:8000" as DockerBE
+  storage "volumen\nvitalis_data" as Volume
+}
+
+' Actores hacia frontend
+Employee --> Landing
+Employee --> Login
+Employee --> EmployeePanel
+Employee --> SurveyForm
+Employee --> ChatWidget
+
+HR --> Landing
+HR --> Login
+HR --> Dashboard
+HR --> AuditUI
+
+' Frontend hacia backend
+Landing --> API : HTTP
+Login --> AuthRouter : POST demo-login
+Dashboard --> DashboardRouter : GET dashboard
+EmployeePanel --> SurveyRouter : POST encuesta
+SurveyForm --> SurveyRouter : POST encuesta semanal
+ChatWidget --> ChatRouter : POST mensaje
+ChatWidget --> ReferralRouter : POST solicitar cita
+AuditUI --> AuditRouter : GET auditoría
+
+' API routing
+API --> AuthRouter
+API --> DashboardRouter
+API --> SurveyRouter
+API --> ChatRouter
+API --> ReferralRouter
+API --> AuditRouter
+API --> HealthRouter
+
+' Middleware transversal
+API --> AuditMiddleware : cada request
+AuditMiddleware --> Logger : log técnico JSON
+AuditMiddleware --> AuditService : evento técnico
+
+' Servicios
+DashboardRouter --> DashboardService
+DashboardService --> WellbeingService
+DashboardService --> AlertService
+
+SurveyRouter --> WellbeingService : recalcula WBS
+SurveyRouter --> AlertService : evalúa fatiga > umbral
+SurveyRouter --> AuditService : SURVEY_SUBMITTED
+
+ChatRouter --> ChatbotService : detectar intención
+ChatRouter --> AuditService : CHAT_MESSAGE_RECEIVED\nCHATBOT_REPLY_SENT
+
+ReferralRouter --> ReferralService
+ReferralRouter --> AuditService : EAP_REFERRAL_REQUESTED
+
+AuditRouter --> AuditService
+
+HealthRouter --> DB : ready check
+
+' Persistencia
+AuthRouter --> DB
+DashboardService --> DB
+WellbeingService --> DB
+AlertService --> DB
+ChatbotService --> DB
+ReferralService --> DB
+AuditService --> DB
+
+DB --> TUsers
+DB --> TTeams
+DB --> TSurvey
+DB --> TWbs
+DB --> TChatSessions
+DB --> TChatMessages
+DB --> TReferrals
+DB --> TAudit
+
+' Docker
+DockerFE --> FE
+DockerBE --> BE
+DockerBE --> Volume
+Volume --> DB
+
+note right of ChatbotService
+MVP: chatbot por reglas.
+No LLM en la primera demo.
+Más auditable, menor coste,
+menor superficie de fallo.
+end note
+
+note right of TAudit
+Eventos append-only:
+LOGIN_DEMO
+SURVEY_SUBMITTED
+WBS_RECALCULATED
+CHAT_MESSAGE_RECEIVED
+CHATBOT_REPLY_SENT
+EAP_REFERRAL_REQUESTED
+DASHBOARD_VIEWED
+AUDIT_LOG_VIEWED
+end note
+
+note bottom of DashboardService
+RRHH solo ve datos agregados:
+WBS, fatiga media, participación,
+uso EAP y alertas por equipo.
+No ve conversaciones privadas.
+end note
+
+note bottom of Docker
+Ejecución MVP:
+docker compose up --build
+
+Frontend:
+http://localhost:5173
+
+Backend:
+http://localhost:8000/docs
+end note
+
+@enduml

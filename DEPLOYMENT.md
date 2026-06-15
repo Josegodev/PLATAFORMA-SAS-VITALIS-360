@@ -6,7 +6,7 @@ Este MVP usa backend FastAPI en Railway, frontend Vite en Vercel y SQLite persis
 
 Configura un servicio Railway desde el repositorio GitHub.
 
-- Root directory: `vitalis360/backend`
+- Root directory: `backend`
 - Builder: Dockerfile
 - Healthcheck path: `/healthz`
 - Volume mount path: `/data`
@@ -32,7 +32,7 @@ https://TU-BACKEND.railway.app/docs
 
 Configura un proyecto Vercel desde el mismo repositorio GitHub.
 
-- Root directory: `vitalis360/frontend`
+- Root directory: `frontend`
 - Framework preset: Vite
 - Install command: `npm install`
 - Build command: `npm run build`
@@ -60,14 +60,14 @@ VITE_API_BASE_URL=https://TU-BACKEND.railway.app
 Backend:
 
 ```bash
-cd vitalis360/backend
+cd backend
 .venv/bin/pytest
 ```
 
 Frontend:
 
 ```bash
-cd vitalis360/frontend
+cd frontend
 npm test
 npm run build
 ```
@@ -75,6 +75,6 @@ npm run build
 Docker local:
 
 ```bash
-cd vitalis360
+cd "/ruta/al/repositorio"
 docker compose up --build
 ```

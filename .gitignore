@@ -1,7 +1,7 @@
-vitalis360/backend/.venv/
-vitalis360/backend/data/
-vitalis360/frontend/node_modules/
-vitalis360/frontend/dist/
+backend/.venv/
+backend/data/
+frontend/node_modules/
+frontend/dist/
 *.db
 __pycache__/
 .pytest_cache/

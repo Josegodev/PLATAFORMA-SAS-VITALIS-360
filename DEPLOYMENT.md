@@ -10,6 +10,7 @@ Configura un servicio Railway desde el repositorio GitHub.
 - Builder: Dockerfile
 - Healthcheck path: `/healthz`
 - Volume mount path: `/data`
+- Runtime port: Railway variable `PORT`
 
 Variables de entorno Railway:
 
@@ -61,7 +62,15 @@ Backend:
 
 ```bash
 cd backend
+.venv/bin/pip install -r requirements-dev.txt
 .venv/bin/pytest
+```
+
+Imagen backend:
+
+```bash
+docker build -t vitalis360-backend ./backend
+docker run --rm -p 8000:8000 -e VITALIS_DB_PATH=/tmp/vitalis.db vitalis360-backend
 ```
 
 Frontend:
